@@ -841,6 +841,7 @@ $schema://$host {
         $keydbs = StandaloneKeydb::where($destinationCondition)->get();
         $dragonflies = StandaloneDragonfly::where($destinationCondition)->get();
         $clickhouses = StandaloneClickhouse::where($destinationCondition)->get();
+        $influxdbs = StandaloneInfluxdb::where($destinationCondition)->get();
 
         return $postgresqls
             ->concat($redis)
@@ -850,6 +851,7 @@ $schema://$host {
             ->concat($keydbs)
             ->concat($dragonflies)
             ->concat($clickhouses)
+            ->concat($influxdbs)
             ->filter(fn ($item) => data_get($item, 'name') !== 'coolify-db');
     }
 

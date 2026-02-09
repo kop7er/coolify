@@ -17,6 +17,7 @@ use App\Models\ServiceApplication;
 use App\Models\ServiceDatabase;
 use App\Models\StandaloneClickhouse;
 use App\Models\StandaloneDragonfly;
+use App\Models\StandaloneInfluxdb;
 use App\Models\StandaloneKeydb;
 use App\Models\StandaloneMariadb;
 use App\Models\StandaloneMongodb;
@@ -605,6 +606,10 @@ function queryDatabaseByUuidWithinTeam(string $uuid, string $teamId)
     if ($clickhouse && $clickhouse->team()->id == $teamId) {
         return $clickhouse->unsetRelation('environment');
     }
+    $influxdb = StandaloneInfluxdb::whereUuid($uuid)->first();
+    if ($influxdb && $influxdb->team()->id == $teamId) {
+        return $influxdb->unsetRelation('environment');
+    }
 
     return null;
 }
@@ -650,6 +655,10 @@ function queryResourcesByUuid(string $uuid)
     $clickhouse = StandaloneClickhouse::whereUuid($uuid)->first();
     if ($clickhouse) {
         return $clickhouse;
+    }
+    $influxdb = StandaloneInfluxdb::whereUuid($uuid)->first();
+    if ($influxdb) {
+        return $influxdb;
     }
 
     // Check for ServiceDatabase by its own UUID
@@ -2858,7 +2867,7 @@ function isAssociativeArray($array)
  *
  *  Theses variables are added in place to the $where_to_add array.
  */
-function add_coolify_default_environment_variables(StandaloneRedis|StandalonePostgresql|StandaloneMongodb|StandaloneMysql|StandaloneMariadb|StandaloneKeydb|StandaloneDragonfly|StandaloneClickhouse|Application|Service $resource, Collection &$where_to_add, ?Collection $where_to_check = null)
+function add_coolify_default_environment_variables(StandaloneRedis|StandalonePostgresql|StandaloneMongodb|StandaloneMysql|StandaloneMariadb|StandaloneKeydb|StandaloneDragonfly|StandaloneClickhouse|StandaloneInfluxdb|Application|Service $resource, Collection &$where_to_add, ?Collection $where_to_check = null)
 {
     // Currently disabled
     return;

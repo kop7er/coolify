@@ -6,6 +6,7 @@ use App\Models\Server;
 use App\Models\StandaloneClickhouse;
 use App\Models\StandaloneDocker;
 use App\Models\StandaloneDragonfly;
+use App\Models\StandaloneInfluxdb;
 use App\Models\StandaloneKeydb;
 use App\Models\StandaloneMariadb;
 use App\Models\StandaloneMongodb;
@@ -174,6 +175,25 @@ function create_standalone_clickhouse($environment_id, $destination_uuid, ?array
     $database->uuid = (new Cuid2);
     $database->name = 'clickhouse-database-'.$database->uuid;
     $database->clickhouse_admin_password = \Illuminate\Support\Str::password(length: 64, symbols: false);
+    $database->environment_id = $environment_id;
+    $database->destination_id = $destination->id;
+    $database->destination_type = $destination->getMorphClass();
+    if ($otherData) {
+        $database->fill($otherData);
+    }
+    $database->save();
+
+    return $database;
+}
+
+function create_standalone_influxdb($environment_id, $destination_uuid, ?array $otherData = null): StandaloneInfluxdb
+{
+    $destination = StandaloneDocker::where('uuid', $destination_uuid)->firstOrFail();
+    $database = new StandaloneInfluxdb;
+    $database->uuid = (new Cuid2);
+    $database->name = 'influxdb-database-'.$database->uuid;
+    $database->influxdb_admin_password = \Illuminate\Support\Str::password(length: 64, symbols: false);
+    $database->influxdb_admin_token = \Illuminate\Support\Str::password(length: 64, symbols: false);
     $database->environment_id = $environment_id;
     $database->destination_id = $destination->id;
     $database->destination_type = $destination->getMorphClass();

@@ -77,7 +77,8 @@ class ResourceOperations extends Component
             $this->resource->getMorphClass() === \App\Models\StandaloneRedis::class ||
             $this->resource->getMorphClass() === \App\Models\StandaloneKeydb::class ||
             $this->resource->getMorphClass() === \App\Models\StandaloneDragonfly::class ||
-            $this->resource->getMorphClass() === \App\Models\StandaloneClickhouse::class
+            $this->resource->getMorphClass() === \App\Models\StandaloneClickhouse::class ||
+            $this->resource->getMorphClass() === \App\Models\StandaloneInfluxdb::class
         ) {
             $uuid = (string) new Cuid2;
             $new_resource = $this->resource->replicate([

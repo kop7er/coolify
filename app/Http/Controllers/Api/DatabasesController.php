@@ -38,6 +38,7 @@ class DatabasesController extends Controller
                 'mongo_initdb_root_password',
                 'keydb_password',
                 'clickhouse_admin_password',
+                'influxdb_admin_password',
             ]);
         }
 
@@ -293,6 +294,11 @@ class DatabasesController extends Controller
                         'mysql_user' => ['type' => 'string', 'description' => 'MySQL user'],
                         'mysql_database' => ['type' => 'string', 'description' => 'MySQL database'],
                         'mysql_conf' => ['type' => 'string', 'description' => 'MySQL conf'],
+                        'influxdb_admin_user' => ['type' => 'string', 'description' => 'InfluxDB admin user'],
+                        'influxdb_admin_password' => ['type' => 'string', 'description' => 'InfluxDB admin password'],
+                        'influxdb_org' => ['type' => 'string', 'description' => 'InfluxDB organization'],
+                        'influxdb_bucket' => ['type' => 'string', 'description' => 'InfluxDB bucket'],
+                        'influxdb_admin_token' => ['type' => 'string', 'description' => 'InfluxDB admin token'],
                     ],
                 ),
             )
@@ -405,6 +411,16 @@ class DatabasesController extends Controller
                 $validator = customApiValidator($request->all(), [
                     'clickhouse_admin_user' => 'string',
                     'clickhouse_admin_password' => 'string',
+                ]);
+                break;
+            case 'standalone-influxdb':
+                $allowedFields = ['name', 'description', 'image', 'public_port', 'is_public', 'instant_deploy', 'limits_memory', 'limits_memory_swap', 'limits_memory_swappiness', 'limits_memory_reservation', 'limits_cpus', 'limits_cpuset', 'limits_cpu_shares', 'influxdb_admin_user', 'influxdb_admin_password', 'influxdb_org', 'influxdb_bucket', 'influxdb_admin_token'];
+                $validator = customApiValidator($request->all(), [
+                    'influxdb_admin_user' => 'string',
+                    'influxdb_admin_password' => 'string',
+                    'influxdb_org' => 'string',
+                    'influxdb_bucket' => 'string',
+                    'influxdb_admin_token' => 'string',
                 ]);
                 break;
             case 'standalone-dragonfly':
@@ -1140,6 +1156,76 @@ class DatabasesController extends Controller
     public function create_database_clickhouse(Request $request)
     {
         return $this->create_database($request, NewDatabaseTypes::CLICKHOUSE);
+    }
+
+    #[OA\Post(
+        summary: 'Create (InfluxDB)',
+        description: 'Create a new InfluxDB database.',
+        path: '/databases/influxdb',
+        operationId: 'create-database-influxdb',
+        security: [
+            ['bearerAuth' => []],
+        ],
+        tags: ['Databases'],
+
+        requestBody: new OA\RequestBody(
+            description: 'Database data',
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(
+                    type: 'object',
+                    required: ['server_uuid', 'project_uuid', 'environment_name', 'environment_uuid'],
+                    properties: [
+                        'server_uuid' => ['type' => 'string', 'description' => 'UUID of the server'],
+                        'project_uuid' => ['type' => 'string', 'description' => 'UUID of the project'],
+                        'environment_name' => ['type' => 'string', 'description' => 'Name of the environment. You need to provide at least one of environment_name or environment_uuid.'],
+                        'environment_uuid' => ['type' => 'string', 'description' => 'UUID of the environment. You need to provide at least one of environment_name or environment_uuid.'],
+                        'destination_uuid' => ['type' => 'string', 'description' => 'UUID of the destination if the server has multiple destinations'],
+                        'influxdb_admin_user' => ['type' => 'string', 'description' => 'InfluxDB admin user'],
+                        'influxdb_admin_password' => ['type' => 'string', 'description' => 'InfluxDB admin password'],
+                        'influxdb_org' => ['type' => 'string', 'description' => 'InfluxDB organization'],
+                        'influxdb_bucket' => ['type' => 'string', 'description' => 'InfluxDB bucket'],
+                        'influxdb_admin_token' => ['type' => 'string', 'description' => 'InfluxDB admin token'],
+                        'name' => ['type' => 'string', 'description' => 'Name of the database'],
+                        'description' => ['type' => 'string', 'description' => 'Description of the database'],
+                        'image' => ['type' => 'string', 'description' => 'Docker Image of the database'],
+                        'is_public' => ['type' => 'boolean', 'description' => 'Is the database public?'],
+                        'public_port' => ['type' => 'integer', 'description' => 'Public port of the database'],
+                        'limits_memory' => ['type' => 'string', 'description' => 'Memory limit of the database'],
+                        'limits_memory_swap' => ['type' => 'string', 'description' => 'Memory swap limit of the database'],
+                        'limits_memory_swappiness' => ['type' => 'integer', 'description' => 'Memory swappiness of the database'],
+                        'limits_memory_reservation' => ['type' => 'string', 'description' => 'Memory reservation of the database'],
+                        'limits_cpus' => ['type' => 'string', 'description' => 'CPU limit of the database'],
+                        'limits_cpuset' => ['type' => 'string', 'description' => 'CPU set of the database'],
+                        'limits_cpu_shares' => ['type' => 'integer', 'description' => 'CPU shares of the database'],
+                        'instant_deploy' => ['type' => 'boolean', 'description' => 'Instant deploy the database'],
+                    ],
+                ),
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Database updated',
+            ),
+            new OA\Response(
+                response: 401,
+                ref: '#/components/responses/401',
+            ),
+            new OA\Response(
+                response: 400,
+                ref: '#/components/responses/400',
+            ),
+            new OA\Response(
+                response: 422,
+                ref: '#/components/responses/422',
+            ),
+        ]
+    )]
+    public function create_database_influxdb(Request $request)
+    {
+        return $this->create_database($request, NewDatabaseTypes::INFLUXDB);
     }
 
     #[OA\Post(
@@ -2004,6 +2090,45 @@ class DatabasesController extends Controller
             }
             removeUnnecessaryFieldsFromRequest($request);
             $database = create_standalone_clickhouse($environment->id, $destination->uuid, $request->all());
+            if ($instantDeploy) {
+                StartDatabase::dispatch($database);
+            }
+
+            $database->refresh();
+            $payload = [
+                'uuid' => $database->uuid,
+                'internal_db_url' => $database->internal_db_url,
+            ];
+            if ($database->is_public && $database->public_port) {
+                $payload['external_db_url'] = $database->external_db_url;
+            }
+
+            return response()->json(serializeApiResponse($payload))->setStatusCode(201);
+        } elseif ($type === NewDatabaseTypes::INFLUXDB) {
+            $allowedFields = ['name', 'description', 'image', 'public_port', 'is_public', 'project_uuid', 'environment_name', 'environment_uuid', 'server_uuid', 'destination_uuid', 'instant_deploy', 'limits_memory', 'limits_memory_swap', 'limits_memory_swappiness', 'limits_memory_reservation', 'limits_cpus', 'limits_cpuset', 'limits_cpu_shares', 'influxdb_admin_user', 'influxdb_admin_password', 'influxdb_org', 'influxdb_bucket', 'influxdb_admin_token'];
+            $validator = customApiValidator($request->all(), [
+                'influxdb_admin_user' => 'string',
+                'influxdb_admin_password' => 'string',
+                'influxdb_org' => 'string',
+                'influxdb_bucket' => 'string',
+                'influxdb_admin_token' => 'string',
+            ]);
+            $extraFields = array_diff(array_keys($request->all()), $allowedFields);
+            if ($validator->fails() || ! empty($extraFields)) {
+                $errors = $validator->errors();
+                if (! empty($extraFields)) {
+                    foreach ($extraFields as $field) {
+                        $errors->add($field, 'This field is not allowed.');
+                    }
+                }
+
+                return response()->json([
+                    'message' => 'Validation failed.',
+                    'errors' => $errors,
+                ], 422);
+            }
+            removeUnnecessaryFieldsFromRequest($request);
+            $database = create_standalone_influxdb($environment->id, $destination->uuid, $request->all());
             if ($instantDeploy) {
                 StartDatabase::dispatch($database);
             }
